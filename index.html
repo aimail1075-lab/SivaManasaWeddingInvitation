@@ -985,24 +985,38 @@ function startAmbient(){
   (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(paint);
   paint();
   if("ResizeObserver" in window) new ResizeObserver(()=>{ if(!done&&box.clientWidth!==lastW) paint(); }).observe(box);
-})();/* ---------- MUSIC: file chosen by the admin in CFG.music; plays on loop with no guest control ---------- */
+})();</script>
+<script>
+/* ---------- MUSIC: file chosen by the admin in CFG.music; plays on loop with no guest control ----------
+   Kept in its own script so an error anywhere else on the page can never stop the music from loading.
+   Add ?debug=1 to the link to see the music status on screen while testing on a phone. */
 (function music(){
-  if(!CFG.music) return;
-  /* the file is a video-type mp4, so phones need a <video> element (playsinline) to play its sound */
-  const a=document.createElement("video"); a.loop=true; a.preload="auto"; a.playsInline=true; a.src=CFG.music;
-  a.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"; document.body.appendChild(a);
-  a.setAttribute("playsinline",""); a.setAttribute("webkit-playsinline","");
-  const play=()=>{ const r=a.play(); if(r&&r.then) r.then(off,()=>{}); else off(); };
-  /* phones only accept audio started inside a finished tap (touchend/click), not pointerdown; keep trying on every tap until it plays */
-  const evs=["touchend","click","pointerup","keydown"];
-  const unlock=e=>{ if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ") return; play(); };
-  function off(){ evs.forEach(x=>removeEventListener(x,unlock,true)); }
-  evs.forEach(x=>addEventListener(x,unlock,true));
+  var src="Muhurtham.mp4"; try{ if(typeof CFG!=="undefined") src=CFG.music; }catch(_){}
+  if(!src) return;
+  var dbg=/[?&]debug=1/.test(location.search), box=null;
+  function log(m){ if(!dbg) return; if(!box){ box=document.createElement("div"); box.style.cssText="position:fixed;left:4px;right:4px;bottom:4px;z-index:99999;background:rgba(0,0,0,.8);color:#0f0;font:11px monospace;padding:6px;max-height:40vh;overflow:auto;white-space:pre-wrap"; document.body.appendChild(box); } box.textContent+=m+"\n"; }
+  /* the file holds AAC audio only, so a normal audio element plays it on phones */
+  var a=document.createElement("audio"); a.loop=true; a.preload="auto"; a.setAttribute("playsinline",""); a.src=src; document.body.appendChild(a);
+  a.addEventListener("error",function(){ log("load error code "+(a.error&&a.error.code)); });
+  a.addEventListener("canplay",function(){ log("can play, length "+Math.round(a.duration)+"s"); });
+  a.addEventListener("playing",function(){ log("PLAYING"); });
+  var evs=["touchend","click","pointerup","keydown"], started=false;
+  function off(){ evs.forEach(function(x){ window.removeEventListener(x,unlock,true); document.removeEventListener(x,unlock,true); }); }
+  function play(why){
+    try{ var r=a.play(); log("play() on "+why);
+      if(r&&r.then) r.then(function(){ started=true; off(); },function(err){ log("blocked: "+(err&&err.name)+" "+(err&&err.message)); });
+      else { started=true; off(); }
+    }catch(err){ log("error: "+err.message); }
+  }
+  function unlock(e){ if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ") return; if(a.paused) play(e.type); }
+  /* phones allow sound only from inside a real tap; keep trying on every tap until it plays */
+  evs.forEach(function(x){ window.addEventListener(x,unlock,true); document.addEventListener(x,unlock,true); });
   /* browsers pause audio when the page is hidden; carry on when the guest returns */
-  let was=false;
-  document.addEventListener("visibilitychange",()=>{ if(document.hidden){ was=!a.paused; a.pause(); } else if(was){ was=false; play(); } });
+  var was=false;
+  document.addEventListener("visibilitychange",function(){ if(document.hidden){ was=!a.paused; a.pause(); } else if(was){ was=false; play("return"); } });
   /* if the song stops by itself (e.g. after a phone call), start again on the guest's next touch */
-  addEventListener("touchend",()=>{ if(a.paused&&a.currentTime>0&&!document.hidden) play(); },{passive:true});
+  window.addEventListener("touchend",function(){ if(started&&a.paused&&!document.hidden) play("resume"); },{passive:true});
+  log("music ready: "+src);
 })();</script>
 </body>
 </html>
