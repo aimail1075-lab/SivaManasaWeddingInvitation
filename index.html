@@ -988,7 +988,9 @@ function startAmbient(){
 })();/* ---------- MUSIC: file chosen by the admin in CFG.music; plays on loop with no guest control ---------- */
 (function music(){
   if(!CFG.music) return;
-  const a=new Audio(); a.loop=true; a.preload="auto"; a.src=CFG.music;
+  /* the file is a video-type mp4, so phones need a <video> element (playsinline) to play its sound */
+  const a=document.createElement("video"); a.loop=true; a.preload="auto"; a.playsInline=true; a.src=CFG.music;
+  a.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"; document.body.appendChild(a);
   a.setAttribute("playsinline",""); a.setAttribute("webkit-playsinline","");
   const play=()=>{ const r=a.play(); if(r&&r.then) r.then(off,()=>{}); else off(); };
   /* phones only accept audio started inside a finished tap (touchend/click), not pointerdown; keep trying on every tap until it plays */
