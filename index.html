@@ -20,7 +20,7 @@
  Days (Monday / Friday) are calculated from the dates.
  TO ADD REAL DETAILS: edit only the CFG block in the script at the bottom.
  Empty text = that element is hidden.
- Photos: photo1.jpg to photo5.jpg beside this file (placeholders for now).
+ Photos: photo1-web.jpg to photo5-web.jpg beside this file.
 =====================================================================
 -->
 <style>
@@ -651,11 +651,11 @@ const CFG = {
   ],
 
   photos: [
-    { f:"photo1.jpg", alt:"Siva and Manasa, photo 1", pos:"50% 30%" },
-    { f:"photo2.jpg", alt:"Siva and Manasa, photo 2", pos:"50% 30%" },
-    { f:"photo3.jpg", alt:"Siva and Manasa, photo 3", pos:"50% 30%" },
-    { f:"photo4.jpg", alt:"Siva and Manasa, photo 4", pos:"50% 30%" },
-    { f:"photo5.jpg", alt:"Siva and Manasa, photo 5", pos:"50% 30%" }
+    { f:"photo1-web.jpg", alt:"Siva and Manasa, photo 1", pos:"50% 25%" },
+    { f:"photo2-web.jpg", alt:"Siva and Manasa, photo 2", pos:"50% 25%" },
+    { f:"photo3-web.jpg", alt:"Siva and Manasa, photo 3", pos:"50% 25%" },
+    { f:"photo4-web.jpg", alt:"Siva and Manasa, photo 4", pos:"50% 25%" },
+    { f:"photo5-web.jpg", alt:"Siva and Manasa, photo 5", pos:"50% 25%" }
   ]
 };
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -989,17 +989,18 @@ function startAmbient(){
 (function music(){
   if(!CFG.music) return;
   const a=new Audio(); a.loop=true; a.preload="auto"; a.src=CFG.music;
-  const play=()=>{ const r=a.play(); if(r&&r.catch) r.catch(()=>{}); };
-  /* the guest's tap on the opening screen is the permission tap that lets music start */
-  const it=$("#intro"), once=e=>{ if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ") return; play();
-    if(it) it.removeEventListener("pointerdown",once); removeEventListener("keydown",once); };
-  if(it) it.addEventListener("pointerdown",once);
-  addEventListener("keydown",once);
+  a.setAttribute("playsinline",""); a.setAttribute("webkit-playsinline","");
+  const play=()=>{ const r=a.play(); if(r&&r.then) r.then(off,()=>{}); else off(); };
+  /* phones only accept audio started inside a finished tap (touchend/click), not pointerdown; keep trying on every tap until it plays */
+  const evs=["touchend","click","pointerup","keydown"];
+  const unlock=e=>{ if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ") return; play(); };
+  function off(){ evs.forEach(x=>removeEventListener(x,unlock,true)); }
+  evs.forEach(x=>addEventListener(x,unlock,true));
   /* browsers pause audio when the page is hidden; carry on when the guest returns */
   let was=false;
   document.addEventListener("visibilitychange",()=>{ if(document.hidden){ was=!a.paused; a.pause(); } else if(was){ was=false; play(); } });
   /* if the song stops by itself (e.g. after a phone call), start again on the guest's next touch */
-  addEventListener("pointerdown",()=>{ if(a.paused&&a.currentTime>0&&!document.hidden) play(); },{passive:true});
+  addEventListener("touchend",()=>{ if(a.paused&&a.currentTime>0&&!document.hidden) play(); },{passive:true});
 })();</script>
 </body>
 </html>
